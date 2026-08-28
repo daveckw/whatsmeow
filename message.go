@@ -186,8 +186,22 @@ func (cli *Client) parseMessageSource(node *waBinary.Node, requireParticipant bo
 	if !source.SenderAlt.IsEmpty() && source.SenderAlt.Device == 0 {
 		source.SenderAlt.Device = source.Sender.Device
 	}
+	// Username handles (see MessageSource). Read straight from node.Attrs so an
+	// unexpected type never trips the AttrGetter's error accumulator.
+	source.SenderUsername = firstStringAttr(node, "sender_username", "participant_username")
+	source.RecipientUsername = firstStringAttr(node, "peer_recipient_username", "recipient_username")
 	err = ag.Error()
 	return
+}
+
+// firstStringAttr returns the first non-empty string-valued attribute among keys.
+func firstStringAttr(node *waBinary.Node, keys ...string) string {
+	for _, k := range keys {
+		if v, ok := node.Attrs[k].(string); ok && v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 func (cli *Client) parseMsgBotInfo(node waBinary.Node) (botInfo types.MsgBotInfo, err error) {
