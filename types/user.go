@@ -33,6 +33,7 @@ type UserInfo struct {
 	PictureID    string
 	Devices      []JID
 	LID          JID
+	Username     string // WhatsApp username handle (without "@"), empty if the user has none
 }
 
 type BotListInfo struct {
@@ -99,6 +100,7 @@ type IsOnWhatsAppResponse struct {
 	PhoneNumber JID
 
 	VerifiedName *VerifiedName // If the phone is a business, the verified business details.
+	Username     string        // WhatsApp username handle (without "@"), empty if the user has none
 }
 
 // BusinessMessageLinkTarget contains the info that is found using a business message link (see Client.ResolveBusinessMessageLink)

@@ -34,6 +34,13 @@ type MessageSource struct {
 	SenderAlt      JID            // The alternative address of the user who sent the message
 	RecipientAlt   JID            // The alternative address of the recipient of the message for DMs.
 
+	// WhatsApp username handles (without "@") carried on the message stanza, when the
+	// server includes them. Not part of upstream whatsmeow; mirrors what Baileys reads:
+	// `peer_recipient_username` / `recipient_username` (DMs) and `participant_username`
+	// (groups). Empty when absent.
+	SenderUsername    string // username of the sender (from `sender_username` / `participant_username`)
+	RecipientUsername string // username of the DM recipient (from `peer_recipient_username` / `recipient_username`)
+
 	// When sending a read receipt to a broadcast list message, the Chat is the broadcast list
 	// and Sender is you, so this field contains the recipient of the read receipt.
 	BroadcastListOwner  JID

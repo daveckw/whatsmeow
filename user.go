@@ -213,6 +213,7 @@ func (cli *Client) IsOnWhatsApp(ctx context.Context, phones []string) ([]types.I
 		if err != nil {
 			cli.Log.Warnf("Failed to parse %s's verified name details: %v", jid, err)
 		}
+		info.Username = parseUsernameNode(child)
 		contactNode := child.GetChildByTag("contact")
 		info.IsIn = contactNode.AttrGetter().String("type") == "in"
 		contactQuery, _ := contactNode.Content.([]byte)
@@ -228,6 +229,27 @@ func (cli *Client) IsOnWhatsApp(ctx context.Context, phones []string) ([]types.I
 	return output, nil
 }
 
+// parseUsernameNode reads the <username> child of a usync <user> node, which
+// carries the user's username handle as text content (same shape Baileys'
+// USyncUsernameProtocol parses). Returns "" when absent or when the server
+// answered with an <error> instead of a value.
+func parseUsernameNode(user waBinary.Node) string {
+	un, ok := user.GetOptionalChildByTag("username")
+	if !ok {
+		return ""
+	}
+	if _, isErr := un.GetOptionalChildByTag("error"); isErr {
+		return ""
+	}
+	switch v := un.Content.(type) {
+	case []byte:
+		return string(v)
+	case string:
+		return v
+	}
+	return ""
+}
+
 // GetUserInfo gets basic user info (avatar, status, verified business name, device list).
 func (cli *Client) GetUserInfo(ctx context.Context, jids []types.JID) (map[types.JID]types.UserInfo, error) {
 	list, err := cli.usync(ctx, jids, "full", "background", []waBinary.Node{
@@ -236,6 +258,7 @@ func (cli *Client) GetUserInfo(ctx context.Context, jids []types.JID) (map[types
 		{Tag: "picture"},
 		{Tag: "devices", Attrs: waBinary.Attrs{"version": "2"}},
 		{Tag: "lid"},
+		{Tag: "username"},
 	}, UsyncQueryExtras{
 		IncludePrivacyToken: true,
 	})
@@ -261,6 +284,7 @@ func (cli *Client) GetUserInfo(ctx context.Context, jids []types.JID) (map[types
 
 		lidTag := child.GetChildByTag("lid")
 		info.LID = lidTag.AttrGetter().OptionalJIDOrEmpty("val")
+		info.Username = parseUsernameNode(child)
 
 		if !info.LID.IsEmpty() {
 			mappings = append(mappings, store.LIDMapping{PN: jid, LID: info.LID})
